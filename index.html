@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d"><link rel="manifest" href="manifest.webmanifest">
+<title>سجل إجازات الموظفين</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#17211b;background:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;padding:20px;max-width:760px;margin-inline:auto}
+header{background:#14532d;color:white;padding:22px;border-radius:18px;margin:12px 0 18px}
+h1{font-size:1.45rem;margin:0 0 8px}header p{margin:0;opacity:.9}
+.panel{background:white;border:1px solid #dce5df;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #183d2810}
+label{display:block;font-weight:700;margin-bottom:8px}input,select{width:100%;padding:14px;border:1px solid #aebdb3;border-radius:11px;font-size:1.1rem;background:white}
+button{border:0;background:#166534;color:white;border-radius:11px;padding:13px 18px;font-size:1rem;font-weight:700;cursor:pointer;margin-top:10px}
+.muted{color:#5d6b62;font-size:.9rem}.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#edf5ef;padding:10px 14px;border-radius:10px}
+.record{border:1px solid #e1e9e3;border-radius:12px;padding:13px;margin-top:10px}
+.record strong{display:block;font-size:1.02rem}.date{color:#526257;font-size:.92rem;margin-top:4px}
+.empty{padding:18px;text-align:center;color:#5d6b62}
+footer{font-size:.82rem;color:#647168;text-align:center;margin:22px 0}
+</style></head>
+<body>
+<header><h1>سجل إجازات الموظفين</h1><p>اكتب الرقم الوظيفي لعرض سجل الإجازات</p></header>
+<section class="panel">
+<label for="emp">الرقم الوظيفي</label>
+<input id="emp" inputmode="numeric" autocomplete="off" placeholder="مثال: 144">
+<button id="search">بحث</button>
+<p class="muted">عدد سجلات الإجازات المضمنة: <b id="total"></b></p>
+</section>
+<section id="result" class="panel" aria-live="polite"><div class="empty">أدخل الرقم الوظيفي ثم اضغط بحث</div></section>
+<footer>تُعرض البيانات كما وردت في ملف الإجازات. الملف لا يتضمن تاريخ نهاية الإجازة أو مدتها.</footer>
+<script src="data.js"></script>
+<script>
+const records=window.LEAVE_RECORDS||[];
+document.getElementById('total').textContent=records.length.toLocaleString('ar');
+function search(){
+ const id=document.getElementById('emp').value.trim(), box=document.getElementById('result');
+ if(!id){box.innerHTML='<div class="empty">يرجى كتابة الرقم الوظيفي</div>';return;}
+ const found=records.filter(r=>r.employeeId===id).sort((a,b)=>b.date.localeCompare(a.date));
+ if(!found.length){box.innerHTML='<div class="empty">لا توجد إجازات مسجلة لهذا الرقم الوظيفي</div>';return;}
+ const name=found[0].name;
+ box.innerHTML='';
+ const title=document.createElement('h2');title.textContent=name;box.append(title);
+ const stats=document.createElement('div');stats.className='stats';
+ const s=document.createElement('div');s.className='stat';s.textContent='عدد الإجازات: '+found.length.toLocaleString('ar');stats.append(s);box.append(stats);
+ const filter=document.createElement('select');filter.setAttribute('aria-label','تصفية حسب نوع الإجازة');
+ const all=document.createElement('option');all.value='';all.textContent='كل أنواع الإجازات';filter.append(all);
+ [...new Set(found.map(r=>r.type).filter(Boolean))].sort().forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;filter.append(o)});
+ box.append(filter);
+ const list=document.createElement('div');box.append(list);
+ function draw(){list.innerHTML='';found.filter(r=>!filter.value||r.type===filter.value).forEach(r=>{
+  const card=document.createElement('div');card.className='record';
+  const typ=document.createElement('strong');typ.textContent=r.type||'نوع غير محدد';
+  const date=document.createElement('div');date.className='date';date.textContent='التاريخ: '+r.date;
+  card.append(typ,date);list.append(card);
+ });}
+ filter.addEventListener('change',draw);draw();
+}
+document.getElementById('search').addEventListener('click',search);
+document.getElementById('emp').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>
